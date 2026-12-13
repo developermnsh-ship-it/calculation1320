@@ -1,0 +1,2210 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIP Notebook Calculator & Hisaab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #13151e;
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            color: #ffffff;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Ruled Notebook Page */
+        .notebook-page {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 800px;
+            min-height: 760px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
+            border-left: 20px solid #ffebeb;
+            padding: 20px 14px;
+            position: relative;
+            color: #000000;
+            border-radius: 12px;
+            background-image: linear-gradient(#d1e9ff 1px, transparent 1px);
+            background-size: 100% 36px;
+        }
+
+        .nb-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 3px solid #222222;
+            padding-bottom: 10px;
+        }
+
+        .badge-client {
+            font-size: 16px;
+            font-weight: 900;
+            color: #6f42c1;
+            text-transform: uppercase;
+            background: #f3e8ff;
+            padding: 5px 11px;
+            border-radius: 8px;
+            border: 1.5px solid #c084fc;
+        }
+
+        .badge-game {
+            font-size: 17px;
+            font-weight: 900;
+            color: #d63384;
+            text-transform: uppercase;
+            background: #fff0f6;
+            padding: 5px 11px;
+            border-radius: 8px;
+            border: 1.5px solid #f783ac;
+        }
+
+        .badge-date {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0d6efd;
+            background: #e7f1ff;
+            padding: 5px 11px;
+            border-radius: 8px;
+            border: 1.5px solid #0d6efd;
+        }
+
+        /* Fraction Grid: 8 columns default, 5 columns on small mobile */
+        .fractions-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 16px 6px;
+            padding-top: 6px;
+        }
+
+        @media (max-width: 560px) {
+            .fractions-grid {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 14px 4px;
+            }
+            .notebook-page {
+                border-left-width: 14px;
+                padding: 16px 10px;
+            }
+        }
+
+        .fraction-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 54px;
+            border-radius: 6px;
+            padding: 2px 0;
+            transition: transform 0.2s, background-color 0.3s;
+        }
+
+        .fraction-input {
+            width: 86%;
+            max-width: 56px;
+            height: 22px;
+            line-height: 22px;
+            font-size: 18px;
+            font-weight: 900;
+            text-align: center;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-family: 'Courier New', monospace;
+            padding: 0;
+            margin: 0;
+            color: #000000;
+            -moz-appearance: textfield;
+        }
+
+        .fraction-line {
+            width: 78%;
+            max-width: 52px;
+            height: 3px;
+            background-color: #000000;
+            margin: 3px 0;
+            border-radius: 1px;
+        }
+
+        .fraction-input::-webkit-outer-spin-button,
+        .fraction-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .highlight-merge {
+            background-color: #bbf7d0 !important;
+            transform: scale(1.08);
+        }
+
+        .footer-stats {
+            margin-top: 36px;
+            border-top: 4px double #000000;
+            padding-top: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-box-ghar {
+            color: #ffffff;
+            background: #198754;
+            padding: 9px 15px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .stat-box-total {
+            color: #ffffff;
+            background: #dc3545;
+            padding: 9px 15px;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: 900;
+        }
+
+        /* Modals */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 14px;
+        }
+
+        .quick-textarea {
+            width: 100%;
+            height: 200px;
+            font-size: 20px;
+            padding: 12px;
+            border: 2px solid #2563eb;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            resize: none;
+            line-height: 1.45;
+            color: #000000;
+        }
+
+        /* Toast Notification */
+        #toastContainer {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 92%;
+            max-width: 420px;
+            pointer-events: none;
+        }
+
+        .toast-msg {
+            background: #1e293b;
+            color: #ffffff;
+            border-left: 5px solid #22c55e;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65);
+            animation: slideUp 0.22s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center pb-12">
+
+    <!-- Persistent Top Navigation Bar -->
+    <nav id="topNavBar" class="w-full bg-slate-900/95 backdrop-blur border-b border-slate-700 sticky top-0 z-50 px-3 py-2.5 shadow-lg">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="switchView('home')" class="flex items-center gap-2 text-left focus:outline-none">
+                <span class="bg-gradient-to-tr from-amber-500 to-pink-600 text-white font-black px-2.5 py-1 rounded-lg text-sm shadow">VIP</span>
+                <span class="font-extrabold text-base sm:text-lg tracking-tight text-white">VIP NOTEBOOK</span>
+            </button>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button type="button" id="nav-home" onclick="switchView('home')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+                    🏠 HOME
+                </button>
+                <button type="button" id="nav-client" onclick="switchView('client')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+                    CLIENT
+                </button>
+                <button type="button" id="nav-admin" onclick="switchView('admin')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+                    ADMIN
+                </button>
+                <button type="button" id="nav-hisab" onclick="switchView('hisab')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+                    HISAAB
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ==================== 1. HOME VIEW ==================== -->
+    <section id="view-home" class="w-full max-w-3xl px-4 pt-10 pb-12 flex flex-col items-center">
+        <!-- Only Three Clean Action Buttons (No explanatory subtitles) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 w-full">
+            <button type="button" onclick="switchView('client')" class="rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-fuchsia-700 py-10 px-6 text-center shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all border border-purple-400/30">
+                <span class="text-2xl sm:text-3xl font-black text-white tracking-wider">CLIENT</span>
+            </button>
+
+            <button type="button" onclick="switchView('admin')" class="rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 py-10 px-6 text-center shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all border border-emerald-400/30">
+                <span class="text-2xl sm:text-3xl font-black text-white tracking-wider">ADMIN</span>
+            </button>
+
+            <button type="button" onclick="switchView('hisab')" class="rounded-2xl bg-gradient-to-br from-rose-600 via-orange-600 to-amber-600 py-10 px-6 text-center shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all border border-amber-400/30">
+                <span class="text-2xl sm:text-3xl font-black text-white tracking-wider">HISAAB</span>
+            </button>
+        </div>
+
+        <!-- 12-Hour Data Sync Box -->
+        <div class="w-full mt-10 bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span class="text-sm font-black uppercase tracking-wider text-amber-400">🔄 12-Hour Data Sync</span>
+                <span id="syncTimerLabel" class="text-xs font-bold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg">Valid: 12 Hours</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="syncCodeInput" placeholder="Sync Code yahan paste karein..." class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-amber-200 font-mono text-xs sm:text-sm outline-none focus:border-amber-500">
+                <div class="flex gap-2 shrink-0">
+                    <button type="button" onclick="copySyncCode()" class="flex-1 sm:flex-initial bg-blue-600 hover:bg-blue-500 text-white font-black px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow">
+                        📋 Copy Code
+                    </button>
+                    <button type="button" onclick="pasteAndRestoreSyncCode()" class="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-500 text-white font-black px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow">
+                        📥 Paste Code
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 2. CLIENT VIEW ==================== -->
+    <section id="view-client" class="hidden w-full max-w-4xl px-2 sm:px-4 pt-3 flex flex-col items-center">
+        <!-- Client Toolbar -->
+        <div class="w-full bg-slate-100 text-slate-900 p-3 rounded-2xl shadow-xl mb-3 flex flex-col gap-2.5">
+            <!-- Row 1: Date, Client Name (+Naam), Game Select (+Add New Game) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5">
+                    <span class="text-xs font-extrabold text-slate-500">📅 DATE:</span>
+                    <input type="date" id="clientDateInput" onchange="clientUpdateInfo()" class="w-full text-sm font-bold text-slate-900 bg-transparent outline-none">
+                </div>
+
+                <div class="flex items-center gap-1 bg-purple-50 border-2 border-purple-400 rounded-xl px-2 py-1">
+                    <span class="text-xs font-black text-purple-700 whitespace-nowrap">👤 CLIENT:</span>
+                    <select id="clientNameSelect" onchange="clientUpdateInfo()" class="w-full text-sm font-extrabold text-purple-900 bg-transparent outline-none">
+                        <option value="">-- Select Client --</option>
+                    </select>
+                    <button type="button" onclick="openAddClientModal()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-black px-2.5 py-1.5 rounded-lg whitespace-nowrap shadow">
+                        + Naam
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1 bg-pink-50 border-2 border-pink-400 rounded-xl px-2 py-1">
+                    <span class="text-xs font-black text-pink-700 whitespace-nowrap">🎲 GAME:</span>
+                    <select id="clientGameSelect" onchange="handleClientGameChange()" class="w-full text-sm font-extrabold text-pink-900 bg-transparent outline-none"></select>
+                </div>
+            </div>
+
+            <!-- Row 2: Client Action Buttons (No Quick Add, No Cut, No Undo) -->
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
+                <button type="button" onclick="openAkharModal('client')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-2 rounded-lg text-xs sm:text-sm font-black shadow">
+                    🔢 अखर
+                </button>
+                <button type="button" onclick="clientDeleteLast()" class="bg-orange-500 hover:bg-orange-600 text-white px-2.5 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                    ⌫ Back
+                </button>
+                <button type="button" onclick="clientSortItems()" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                    High-Low
+                </button>
+                <button type="button" onclick="openSendChartPage()" class="bg-teal-700 hover:bg-teal-800 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-black shadow flex items-center gap-1.5">
+                    📤 चार्ट में भेजे
+                    <span id="pendingQueueBadge" class="bg-amber-400 text-slate-950 text-[11px] font-black px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+                <button type="button" onclick="clientDownloadAndSaveQueue()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-extrabold shadow">
+                    ⬇ PNG
+                </button>
+                <button type="button" onclick="clientClearAll()" class="bg-slate-900 hover:bg-black text-white px-2.5 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                    🗑 Clear
+                </button>
+            </div>
+        </div>
+
+        <!-- Client Notebook Page -->
+        <div class="notebook-page" id="clientCaptureArea">
+            <div class="nb-header">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="badge-client" id="clientHeaderName">SELECT CLIENT</span>
+                    <span class="badge-game" id="clientHeaderGame">FARIDABAD</span>
+                </div>
+                <div class="badge-date" id="clientDisplayDate"></div>
+            </div>
+            <div id="client-fractions-container" class="fractions-grid"></div>
+            <div class="footer-stats">
+                <div class="stat-box-ghar">GHAR: <span id="client-ghar-count">0</span></div>
+                <div class="stat-box-total">TOTAL: ₹<span id="client-final-total">0</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 2B. चार्ट में भेजे PAGE ==================== -->
+    <section id="view-sendchart" class="hidden w-full max-w-4xl px-2 sm:px-4 pt-3 flex flex-col items-center">
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-4 bg-slate-900 border border-slate-700 p-3 rounded-2xl shadow-lg">
+            <span class="bg-teal-600 text-white text-sm sm:text-base font-black px-3.5 py-1.5 rounded-lg">📤 चार्ट में भेजे</span>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="clearAllClientQueue()" class="bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-black px-3.5 py-2 rounded-xl shadow">
+                    🗑 Clear All
+                </button>
+                <button type="button" onclick="closeSendChartPage()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-black px-4 py-2 rounded-xl shadow">
+                    ✕ Close
+                </button>
+            </div>
+        </div>
+
+        <div id="sendChartGameBoxes" class="w-full grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== 3. ADMIN VIEW ==================== -->
+    <section id="view-admin" class="hidden w-full max-w-4xl px-2 sm:px-4 pt-3 flex flex-col items-center">
+        <!-- Admin Toolbar -->
+        <div class="w-full bg-slate-100 text-slate-900 p-3 rounded-2xl shadow-xl mb-3 flex flex-col gap-2.5">
+            <!-- Row 1: Game Switcher Tabs + Date & Game Selector (+ Add New Game) -->
+            <div id="adminGameTabs" class="flex flex-wrap items-center gap-1.5"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5">
+                    <span class="text-xs font-extrabold text-slate-500">📅 DATE:</span>
+                    <input type="date" id="adminDateInput" onchange="adminUpdateInfo()" class="w-full text-sm font-bold text-slate-900 bg-transparent outline-none">
+                </div>
+
+                <div class="flex items-center gap-1.5 bg-pink-50 border-2 border-pink-400 rounded-xl px-2.5 py-1.5">
+                    <span class="text-xs font-black text-pink-700 whitespace-nowrap">🎲 GAME:</span>
+                    <select id="adminGameSelect" onchange="handleAdminGameSelectChange()" class="w-full text-sm font-extrabold text-pink-900 bg-transparent outline-none"></select>
+                </div>
+            </div>
+
+            <!-- Row 2: Full Calculator Controls -->
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
+                <button type="button" onclick="openQuickModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-extrabold shadow">
+                    ⚡ Quick Add
+                </button>
+                <button type="button" onclick="openAkharModal('admin')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-2 rounded-lg text-xs sm:text-sm font-black shadow">
+                    🔢 अखर
+                </button>
+
+                <div class="flex items-center gap-1 border border-slate-300 px-2 py-1 rounded-lg bg-slate-200">
+                    <input type="number" id="adminSubAmount" placeholder="Amt" class="w-14 px-1.5 py-1 text-xs sm:text-sm font-bold rounded border border-slate-300 bg-white">
+                    <button type="button" onclick="adminSubtractAndClean()" class="bg-red-600 hover:bg-red-700 text-white px-2.5 py-1 rounded text-xs sm:text-sm font-bold">
+                        Cut
+                    </button>
+                </div>
+
+                <button type="button" onclick="adminUndo()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                    ♻️ Undo
+                </button>
+                <input type="text" id="adminSearchBox" placeholder="🔍 No." oninput="adminSearchNumber()" class="w-16 px-2 py-2 text-xs sm:text-sm font-bold rounded-lg border border-slate-300 bg-white">
+                <button type="button" onclick="adminDeleteLast()" class="bg-orange-500 hover:bg-orange-600 text-white px-2.5 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                    ⌫ Back
+                </button>
+                <button type="button" onclick="adminSortItems()" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                    High-Low
+                </button>
+                <button type="button" onclick="adminDownloadPage()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-extrabold shadow">
+                    ⬇ PNG
+                </button>
+                <button type="button" onclick="adminClearGamePage()" class="bg-slate-900 hover:bg-black text-white px-2.5 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                    🗑 Clear
+                </button>
+            </div>
+        </div>
+
+        <!-- Admin Notebook Page (No "ADMIN" text inside chart) -->
+        <div class="notebook-page" id="adminCaptureArea">
+            <div class="nb-header">
+                <span class="badge-game" id="adminHeaderName">FARIDABAD</span>
+                <div class="badge-date" id="adminDisplayDate"></div>
+            </div>
+            <div id="admin-fractions-container" class="fractions-grid"></div>
+            <div class="footer-stats">
+                <div class="stat-box-ghar">GHAR: <span id="admin-ghar-count">0</span></div>
+                <div class="stat-box-total">TOTAL: ₹<span id="admin-final-total">0</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 4. HISAAB VIEW ==================== -->
+    <section id="view-hisab" class="hidden w-full max-w-4xl px-2 sm:px-4 pt-4 flex flex-col items-center">
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-4 bg-slate-800 border border-slate-700 p-3 rounded-2xl">
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-slate-300">📅 DATE:</span>
+                <input type="date" id="hisabDateInput" onchange="renderHisab()" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-900 bg-white">
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="resetHisabResults()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl">
+                    🔄 Reset
+                </button>
+                <button type="button" onclick="openKalHisabModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black px-4 py-2 rounded-xl shadow-lg">
+                    ⬇ PNG
+                </button>
+                <button type="button" onclick="confirmClearAllSystemData()" class="bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-black px-4 py-2 rounded-xl shadow-lg">
+                    🗑 Clear All
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-white text-slate-900 rounded-2xl border-2 border-slate-300 shadow-2xl w-full p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-4 border-slate-900 pb-3 mb-4">
+                <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">HISAAB</h2>
+                <div class="bg-blue-50 border-2 border-blue-600 text-blue-700 font-black px-3 py-1 rounded-lg text-sm" id="hisabDisplayDate">
+                    --/--/----
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-900 text-white text-xs sm:text-sm uppercase">
+                            <th class="p-2.5 rounded-tl-lg">Game</th>
+                            <th class="p-2.5 text-center">Ghar</th>
+                            <th class="p-2.5 text-right">Total (- ₹)</th>
+                            <th class="p-2.5 text-center">Result (01-100)</th>
+                            <th class="p-2.5 text-right">Ghar Amt</th>
+                            <th class="p-2.5 text-right rounded-tr-lg">90x (+)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hisabTableBody" class="divide-y divide-slate-200 text-sm sm:text-base font-bold"></tbody>
+                </table>
+            </div>
+
+            <!-- Winner Identification Box -->
+            <div id="hisabWinnerDetailsBox" class="hidden mt-4 bg-amber-50 border-2 border-amber-400 rounded-xl p-3.5">
+                <div class="text-xs font-black uppercase tracking-wider text-amber-800 mb-2">🏆 Result Number Detail (Kiska Ghar & Kitne Rupye):</div>
+                <div id="hisabWinnerList" class="space-y-1.5 text-sm font-bold text-slate-900"></div>
+            </div>
+
+            <!-- Totals Breakdown (- Total Rupye, + 10% Commission, + 90x Winning) -->
+            <div class="mt-6 border-t-4 border-double border-slate-900 pt-4 flex justify-end">
+                <div class="w-full sm:w-80 bg-slate-50 border-2 border-slate-300 rounded-xl p-3.5 space-y-2">
+                    <div class="flex justify-between text-sm font-bold text-red-600">
+                        <span>Total Rupye (-):</span>
+                        <span id="hisabGrossTotal">- ₹0</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-bold text-emerald-700">
+                        <span>+ 10% Commission:</span>
+                        <span id="hisabCommission">+ ₹0</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-bold text-emerald-600">
+                        <span>+ 90x Winning:</span>
+                        <span id="hisabTotalPass">+ ₹0</span>
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-900 text-white px-3 py-2.5 rounded-lg text-lg font-black shadow">
+                        <span>AAJ KA TOTAL:</span>
+                        <span id="hisabFinalTotal">₹0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Offscreen Clean Hisab Slip for PNG Export -->
+        <div id="hisabPrintOnlySlip" style="position: fixed; left: -9999px; top: 0; width: 420px; background: #ffffff; color: #000000; padding: 24px; border: 3px solid #000000; font-family: 'Inter', Arial, sans-serif;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #000000; padding-bottom: 8px; margin-bottom: 14px;">
+                <span style="font-size: 22px; font-weight: 900;">HISAAB</span>
+                <span id="printHisabDate" style="font-size: 14px; font-weight: 800;"></span>
+            </div>
+            <div id="printHisabGamesList" style="display: flex; flex-direction: column; gap: 8px; font-size: 18px; font-weight: 800; border-bottom: 2px solid #000000; padding-bottom: 12px; margin-bottom: 12px;"></div>
+            <div style="display: flex; flex-direction: column; gap: 8px; font-size: 17px; font-weight: 800;">
+                <div style="display: flex; justify-content: space-between; color: #dc2626;">
+                    <span>TOTAL:</span>
+                    <span id="printHisabGross">- ₹0</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; color: #047857;">
+                    <span>+ 10% Commission:</span>
+                    <span id="printHisab10Pct">+ ₹0</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; color: #059669;">
+                    <span>+ 90x:</span>
+                    <span id="printHisab90x">+ ₹0</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 18px; font-weight: 900; border-top: 2px dashed #444444; padding-top: 8px; margin-top: 2px; color: #111111;">
+                    <span>AAJ KA TOTAL:</span>
+                    <span id="printHisabAajNet">₹0</span>
+                </div>
+                <div id="printHisabKalRow" style="display: flex; justify-content: space-between; font-size: 17px; font-weight: 800;">
+                    <span id="printHisabKalLabel">कल का हिसाब:</span>
+                    <span id="printHisabKalVal">₹0</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 21px; font-weight: 900; border-top: 3px double #000000; padding-top: 10px; margin-top: 4px; color: #000000;">
+                    <span>FINAL TOTAL:</span>
+                    <span id="printHisabGrandFinal">₹0</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- कल का हिसाब Modal (Before Hisaab PNG Download) -->
+    <div class="modal-overlay" id="kalHisabModalOverlay">
+        <div class="bg-white text-slate-900 p-5 rounded-2xl w-full max-w-sm shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xl font-black text-slate-900">📅 कल का हिसाब</h3>
+                <button type="button" onclick="closeKalHisabModal()" class="text-2xl font-black text-slate-500 hover:text-black leading-none">&times;</button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-600 mb-1.5">कल के रुपये (Amount ₹)</label>
+                    <input type="number" id="kalHisabAmountInput" inputmode="numeric" placeholder="0" class="w-full text-center text-2xl font-mono font-black py-2.5 border-2 border-slate-300 rounded-xl outline-none focus:border-blue-600">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="btnKalLena" onclick="selectKalHisabType('lena')" class="py-3 rounded-xl font-black text-base border-2 border-emerald-600 bg-emerald-600 text-white shadow transition">
+                        + लेना है
+                    </button>
+                    <button type="button" id="btnKalDena" onclick="selectKalHisabType('dena')" class="py-3 rounded-xl font-black text-base border-2 border-slate-300 bg-slate-100 text-slate-800 transition">
+                        - देना है
+                    </button>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeKalHisabModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3 rounded-xl text-sm">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="confirmAndDownloadHisabPng()" class="w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3 rounded-xl text-sm shadow-lg">
+                        ⬇ Download PNG
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Add Modal (Admin) -->
+    <div class="modal-overlay" id="quickModalOverlay">
+        <div class="bg-white text-slate-900 p-5 rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-black" id="quickModalTitle">⚡ Quick Add</h3>
+                <button type="button" onclick="closeQuickModal()" class="text-2xl font-black text-slate-500 hover:text-black leading-none">&times;</button>
+            </div>
+            <textarea id="quickInput" class="quick-textarea" placeholder="09,20,30(40)"></textarea>
+            <button type="button" onclick="processQuickAdd()" class="w-full mt-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3 rounded-xl text-base shadow-lg">
+                Confirm & Add
+            </button>
+        </div>
+    </div>
+
+    <!-- अखर (Akhar) Modal (Client & Admin) -->
+    <div class="modal-overlay" id="akharModalOverlay">
+        <div class="bg-white text-slate-900 p-5 rounded-2xl w-full max-w-xs shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-black text-amber-700" id="akharModalTitle">🔢 अखर</h3>
+                <button type="button" onclick="closeAkharModal()" class="text-2xl font-black text-slate-500 hover:text-black leading-none">&times;</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-600 mb-1">Number (e.g. 123 ya 5)</label>
+                    <input type="text" id="akharNumberInput" maxlength="3" inputmode="numeric" placeholder="123" class="w-full text-center text-2xl font-mono font-black py-2.5 border-2 border-amber-500 rounded-xl outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-600 mb-1">Rupye (Amount)</label>
+                    <input type="number" id="akharAmountInput" inputmode="numeric" placeholder="₹ Amount" class="w-full text-center text-xl font-mono font-black py-2.5 border-2 border-slate-300 rounded-xl outline-none focus:border-emerald-500">
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="submitAkharEntry('single')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black py-2.5 rounded-xl text-xs sm:text-sm shadow">
+                        Direct Add
+                    </button>
+                    <button type="button" onclick="submitAkharEntry('split')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black py-2.5 rounded-xl text-xs sm:text-sm shadow">
+                        Alag Ank (1,2,3)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add New Client Name Modal -->
+    <div class="modal-overlay" id="addClientModalOverlay">
+        <div class="bg-white text-slate-900 p-5 rounded-2xl w-full max-w-sm shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-black text-purple-800">👤 Naya Client Naam</h3>
+                <button type="button" onclick="closeAddClientModal()" class="text-2xl font-black text-slate-500 hover:text-black leading-none">&times;</button>
+            </div>
+            <input type="text" id="newClientNameInput" placeholder="Client ka naam likhein" class="w-full px-3 py-2.5 border-2 border-purple-400 rounded-xl font-extrabold text-base uppercase outline-none mb-3">
+            <div class="flex gap-2">
+                <button type="button" onclick="closeAddClientModal()" class="w-1/2 bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl">Cancel</button>
+                <button type="button" onclick="saveNewClientName()" class="w-1/2 bg-purple-600 hover:bg-purple-700 text-white font-black py-2.5 rounded-xl shadow">Save Naam</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add New Game Modal -->
+    <div class="modal-overlay" id="addGameModalOverlay">
+        <div class="bg-white text-slate-900 p-5 rounded-2xl w-full max-w-sm shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-black text-pink-700">🎲 Naya Game Add Karein</h3>
+                <button type="button" onclick="closeAddGameModal()" class="text-2xl font-black text-slate-500 hover:text-black leading-none">&times;</button>
+            </div>
+            <input type="text" id="newGameNameInput" placeholder="Game ka naam likhein" class="w-full px-3 py-2.5 border-2 border-pink-400 rounded-xl font-extrabold text-base uppercase outline-none mb-3">
+            <div class="flex gap-2">
+                <button type="button" onclick="closeAddGameModal()" class="w-1/2 bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl">Cancel</button>
+                <button type="button" onclick="saveNewGameName()" class="w-1/2 bg-pink-600 hover:bg-pink-700 text-white font-black py-2.5 rounded-xl shadow">Save Game</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal-overlay" id="confirmModalOverlay">
+        <div class="bg-white text-slate-900 p-5 rounded-2xl w-full max-w-sm shadow-2xl">
+            <h3 class="text-lg font-black text-slate-900 mb-2" id="confirmModalTitle">Confirm Karein</h3>
+            <p class="text-sm text-slate-700 font-bold mb-4" id="confirmModalMessage">Kya aap sure hain?</p>
+            <div class="flex gap-2">
+                <button type="button" onclick="closeConfirmModal(false)" class="w-1/2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 rounded-xl">Cancel</button>
+                <button type="button" id="confirmModalYesBtn" onclick="closeConfirmModal(true)" class="w-1/2 bg-red-600 hover:bg-red-700 text-white font-black py-2.5 rounded-xl shadow">Clear</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+
+    <script>
+        // ==================== STORAGE KEYS & GLOBAL STATE ====================
+        const DEFAULT_GAMES = ['FARIDABAD', 'GAZIYABAD', 'GALI', 'DELHI'];
+        const KEYS = {
+            GAMES: 'vip_nb_games_v8',
+            CLIENTS: 'vip_nb_clients_v8',
+            CLIENT_DRAFT: 'vip_nb_client_draft_v8',
+            CLIENT_QUEUE: 'vip_nb_client_queue_v8',
+            ADMIN_CHARTS: 'vip_nb_admin_charts_v8',
+            HISAB_RESULTS: 'vip_nb_hisab_results_v8'
+        };
+
+        let gamesList = [];
+        let clientNamesList = [];
+        let adminHistory = {};
+        let currentAdminGame = 'FARIDABAD';
+        let activeAkharTarget = 'client';
+        let confirmCallback = null;
+        let selectedKalType = 'lena'; // 'lena' (+) or 'dena' (-)
+
+        // ==================== INITIALIZATION ====================
+        window.onload = () => {
+            const today = new Date().toISOString().split('T')[0];
+
+            // Load Games (Strictly without DESAVER)
+            const storedGames = JSON.parse(localStorage.getItem(KEYS.GAMES) || 'null');
+            if (Array.isArray(storedGames) && storedGames.length > 0) {
+                gamesList = storedGames.filter(g => g !== 'DESAVER');
+            } else {
+                gamesList = [...DEFAULT_GAMES];
+            }
+            localStorage.setItem(KEYS.GAMES, JSON.stringify(gamesList));
+
+            // Load Client Names (starts empty)
+            clientNamesList = JSON.parse(localStorage.getItem(KEYS.CLIENTS) || '[]');
+
+            // Populate UI selects & tabs
+            populateGameDropdowns();
+            populateClientDropdown();
+
+            // Set today's date
+            document.getElementById('clientDateInput').value = today;
+            document.getElementById('adminDateInput').value = today;
+            document.getElementById('hisabDateInput').value = today;
+
+            // Load Client Draft & Queue Badge
+            loadClientDraft();
+            updatePendingQueueBadge();
+
+            // Load Default Admin Game
+            switchAdminGame(gamesList[0] || 'FARIDABAD');
+
+            // Render Hisab & Sync Timer
+            renderHisab();
+            updateSyncTimerDisplay();
+            setInterval(updateSyncTimerDisplay, 60000);
+
+            // Listeners
+            setupQuickInputListeners();
+            setupAkharListeners();
+
+            // Start on Home Screen
+            switchView('home');
+        };
+
+        // ==================== NAVIGATION ====================
+        function switchView(viewName) {
+            ['home', 'client', 'sendchart', 'admin', 'hisab'].forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.add('hidden');
+            });
+
+            ['home', 'client', 'admin', 'hisab'].forEach(v => {
+                const navBtn = document.getElementById(`nav-${v}`);
+                if (navBtn) {
+                    navBtn.classList.remove('bg-amber-500', 'text-slate-950');
+                    navBtn.classList.add('bg-slate-800', 'text-slate-200');
+                }
+            });
+
+            const targetEl = document.getElementById(`view-${viewName}`);
+            if (targetEl) targetEl.classList.remove('hidden');
+
+            const navKey = viewName === 'sendchart' ? 'client' : viewName;
+            const activeBtn = document.getElementById(`nav-${navKey}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-slate-800', 'text-slate-200');
+                activeBtn.classList.add('bg-amber-500', 'text-slate-950');
+            }
+
+            if (viewName === 'sendchart') renderSendChartBoxes();
+            if (viewName === 'admin') {
+                populateGameDropdowns();
+                loadAdminGameData(currentAdminGame);
+            }
+            if (viewName === 'hisab') renderHisab();
+        }
+
+        function openSendChartPage() {
+            switchView('sendchart');
+        }
+
+        function closeSendChartPage() {
+            switchView('client');
+        }
+
+        // ==================== 12-HOUR ROTATING COPY / PASTE SYNC CODE ====================
+        function getCurrent12HourWindow() {
+            return Math.floor(Date.now() / (12 * 60 * 60 * 1000));
+        }
+
+        function updateSyncTimerDisplay() {
+            const windowMs = 12 * 60 * 60 * 1000;
+            const remainingMs = windowMs - (Date.now() % windowMs);
+            const hrs = Math.floor(remainingMs / 3600000);
+            const mins = Math.floor((remainingMs % 3600000) / 60000);
+            const label = document.getElementById('syncTimerLabel');
+            if (label) {
+                label.innerText = `Code Changes In: ${hrs}h ${mins}m`;
+            }
+        }
+
+        function encodeBase64Unicode(str) {
+            const bytes = new TextEncoder().encode(str);
+            let bin = '';
+            bytes.forEach(b => { bin += String.fromCharCode(b); });
+            return btoa(bin);
+        }
+
+        function decodeBase64Unicode(b64) {
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new TextDecoder().decode(bytes);
+        }
+
+        function copySyncCode() {
+            saveClientDraft();
+            const winId = getCurrent12HourWindow();
+            const payload = {
+                w: winId,
+                games: JSON.parse(localStorage.getItem(KEYS.GAMES) || '[]'),
+                clients: JSON.parse(localStorage.getItem(KEYS.CLIENTS) || '[]'),
+                draft: JSON.parse(localStorage.getItem(KEYS.CLIENT_DRAFT) || 'null'),
+                queue: JSON.parse(localStorage.getItem(KEYS.CLIENT_QUEUE) || '[]'),
+                charts: JSON.parse(localStorage.getItem(KEYS.ADMIN_CHARTS) || '{}'),
+                hisab: JSON.parse(localStorage.getItem(KEYS.HISAB_RESULTS) || '{}')
+            };
+
+            const jsonStr = JSON.stringify(payload);
+            const finalCode = `VIP${winId}.${encodeBase64Unicode(jsonStr)}`;
+
+            const inputEl = document.getElementById('syncCodeInput');
+            inputEl.value = finalCode;
+            inputEl.select();
+            inputEl.setSelectionRange(0, finalCode.length);
+
+            try {
+                document.execCommand('copy');
+                showToast('📋 Sync Code Copy ho gaya! (12 Hours valid)');
+            } catch (e) {
+                showToast('Code box mein aa gaya hai, copy karein.', '#f59e0b');
+            }
+        }
+
+        function pasteAndRestoreSyncCode() {
+            const rawCode = document.getElementById('syncCodeInput').value.trim();
+            if (!rawCode || !rawCode.startsWith('VIP') || !rawCode.includes('.')) {
+                showToast('❌ Invalid Sync Code!', '#ef4444');
+                return;
+            }
+
+            try {
+                const dotIdx = rawCode.indexOf('.');
+                const codeWinId = parseInt(rawCode.slice(3, dotIdx), 10);
+                const b64Part = rawCode.slice(dotIdx + 1);
+                const currentWinId = getCurrent12HourWindow();
+
+                if (isNaN(codeWinId) || codeWinId !== currentWinId) {
+                    showToast('⏰ Ye Code expire ho chuka hai (12 Hours poore ho gaye)!', '#ef4444');
+                    return;
+                }
+
+                const jsonStr = decodeBase64Unicode(b64Part);
+                const data = JSON.parse(jsonStr);
+
+                if (data.w !== currentWinId) {
+                    showToast('❌ Code verification failed!', '#ef4444');
+                    return;
+                }
+
+                if (Array.isArray(data.games)) {
+                    gamesList = data.games.filter(g => g !== 'DESAVER');
+                    localStorage.setItem(KEYS.GAMES, JSON.stringify(gamesList));
+                }
+                if (Array.isArray(data.clients)) {
+                    clientNamesList = data.clients;
+                    localStorage.setItem(KEYS.CLIENTS, JSON.stringify(clientNamesList));
+                }
+                if (data.draft) {
+                    localStorage.setItem(KEYS.CLIENT_DRAFT, JSON.stringify(data.draft));
+                }
+                if (Array.isArray(data.queue)) {
+                    localStorage.setItem(KEYS.CLIENT_QUEUE, JSON.stringify(data.queue));
+                }
+                if (data.charts && typeof data.charts === 'object') {
+                    localStorage.setItem(KEYS.ADMIN_CHARTS, JSON.stringify(data.charts));
+                }
+                if (data.hisab && typeof data.hisab === 'object') {
+                    localStorage.setItem(KEYS.HISAB_RESULTS, JSON.stringify(data.hisab));
+                }
+
+                populateGameDropdowns();
+                populateClientDropdown();
+                loadClientDraft();
+                updatePendingQueueBadge();
+                switchAdminGame(gamesList[0] || 'FARIDABAD');
+                renderHisab();
+                document.getElementById('syncCodeInput').value = '';
+
+                showToast('✅ Poora Data successfully restore ho gaya!');
+            } catch (err) {
+                showToast('❌ Galat ya kharab Code hai!', '#ef4444');
+            }
+        }
+
+        // ==================== TOAST & CUSTOM CONFIRM ====================
+        function showToast(msg, color = '#22c55e') {
+            const container = document.getElementById('toastContainer');
+            const div = document.createElement('div');
+            div.className = 'toast-msg';
+            div.style.borderLeftColor = color;
+            div.innerText = msg;
+            container.appendChild(div);
+            setTimeout(() => {
+                div.style.opacity = '0';
+                div.style.transition = 'opacity 0.3s';
+                setTimeout(() => div.remove(), 300);
+            }, 2800);
+        }
+
+        function openConfirmModal(title, message, callback, confirmBtnText = 'Haan, Karein') {
+            document.getElementById('confirmModalTitle').innerText = title;
+            document.getElementById('confirmModalMessage').innerText = message;
+            const yesBtn = document.getElementById('confirmModalYesBtn');
+            if (yesBtn) yesBtn.innerText = confirmBtnText;
+            confirmCallback = callback;
+            document.getElementById('confirmModalOverlay').style.display = 'flex';
+        }
+
+        function closeConfirmModal(confirmed) {
+            document.getElementById('confirmModalOverlay').style.display = 'none';
+            if (confirmed && typeof confirmCallback === 'function') {
+                confirmCallback();
+            }
+            confirmCallback = null;
+        }
+
+        // ==================== GAMES & CLIENTS MANAGEMENT ====================
+        function fillSingleGameSelect(selectEl, preferredValue) {
+            if (!selectEl) return;
+            const prevVal = preferredValue || selectEl.value;
+            selectEl.innerHTML = '';
+
+            gamesList.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = opt.text = g;
+                selectEl.add(opt);
+            });
+
+            const addOpt = document.createElement('option');
+            addOpt.value = 'ADD_NEW_GAME';
+            addOpt.text = '+ Add New Game';
+            addOpt.style.color = '#2563eb';
+            addOpt.style.fontWeight = 'bold';
+            selectEl.add(addOpt);
+
+            if (prevVal && gamesList.includes(prevVal)) {
+                selectEl.value = prevVal;
+            } else if (gamesList.length > 0) {
+                selectEl.value = gamesList[0];
+            }
+        }
+
+        function renderAdminGameTabs() {
+            const tabsContainer = document.getElementById('adminGameTabs');
+            if (!tabsContainer) return;
+            tabsContainer.innerHTML = '';
+
+            gamesList.forEach(game => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isActive = game === currentAdminGame;
+                btn.className = isActive
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-black bg-pink-600 text-white shadow'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-800 hover:bg-slate-300';
+                btn.innerText = game;
+                btn.onclick = () => switchAdminGame(game);
+                tabsContainer.appendChild(btn);
+            });
+        }
+
+        function populateGameDropdowns() {
+            fillSingleGameSelect(document.getElementById('clientGameSelect'));
+            fillSingleGameSelect(document.getElementById('adminGameSelect'), currentAdminGame);
+            renderAdminGameTabs();
+        }
+
+        function populateClientDropdown() {
+            const select = document.getElementById('clientNameSelect');
+            const prevVal = select.value;
+            select.innerHTML = '<option value="">-- Select Client --</option>';
+            clientNamesList.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = opt.text = name;
+                select.add(opt);
+            });
+            if (prevVal && clientNamesList.includes(prevVal)) {
+                select.value = prevVal;
+            }
+        }
+
+        function openAddClientModal() {
+            document.getElementById('newClientNameInput').value = '';
+            document.getElementById('addClientModalOverlay').style.display = 'flex';
+            setTimeout(() => document.getElementById('newClientNameInput').focus(), 50);
+        }
+
+        function closeAddClientModal() {
+            document.getElementById('addClientModalOverlay').style.display = 'none';
+        }
+
+        function saveNewClientName() {
+            const raw = document.getElementById('newClientNameInput').value.trim().toUpperCase();
+            if (!raw) {
+                showToast('Client ka naam likhein!', '#ef4444');
+                return;
+            }
+            if (!clientNamesList.includes(raw)) {
+                clientNamesList.push(raw);
+                localStorage.setItem(KEYS.CLIENTS, JSON.stringify(clientNamesList));
+            }
+            populateClientDropdown();
+            document.getElementById('clientNameSelect').value = raw;
+            closeAddClientModal();
+            clientUpdateInfo();
+            showToast(`Client "${raw}" save ho gaya!`);
+        }
+
+        function openAddGameModal() {
+            document.getElementById('newGameNameInput').value = '';
+            document.getElementById('addGameModalOverlay').style.display = 'flex';
+            setTimeout(() => document.getElementById('newGameNameInput').focus(), 50);
+        }
+
+        function handleClientGameChange() {
+            const select = document.getElementById('clientGameSelect');
+            if (select.value === 'ADD_NEW_GAME') {
+                select.value = gamesList[0] || 'FARIDABAD';
+                openAddGameModal();
+                return;
+            }
+            clientUpdateInfo();
+        }
+
+        function handleAdminGameSelectChange() {
+            const select = document.getElementById('adminGameSelect');
+            if (select.value === 'ADD_NEW_GAME') {
+                select.value = currentAdminGame || gamesList[0] || 'FARIDABAD';
+                openAddGameModal();
+                return;
+            }
+            switchAdminGame(select.value);
+        }
+
+        function closeAddGameModal() {
+            document.getElementById('addGameModalOverlay').style.display = 'none';
+        }
+
+        function saveNewGameName() {
+            const raw = document.getElementById('newGameNameInput').value.trim().toUpperCase();
+            if (!raw || raw === 'DESAVER') {
+                showToast('Valid Game naam likhein!', '#ef4444');
+                return;
+            }
+            if (!gamesList.includes(raw)) {
+                gamesList.push(raw);
+                localStorage.setItem(KEYS.GAMES, JSON.stringify(gamesList));
+            }
+            populateGameDropdowns();
+            document.getElementById('clientGameSelect').value = raw;
+            switchAdminGame(raw);
+            closeAddGameModal();
+            clientUpdateInfo();
+            renderHisab();
+            showToast(`Game "${raw}" Client aur Admin dono mein add ho gaya!`);
+        }
+
+        // ==================== अखर (AKHAR) MODAL ====================
+        function setupAkharListeners() {
+            const numInput = document.getElementById('akharNumberInput');
+            const amtInput = document.getElementById('akharAmountInput');
+
+            numInput.addEventListener('input', function() {
+                this.value = this.value.replace(/\D/g, '').slice(0, 3);
+                if (this.value.length === 3) {
+                    amtInput.focus();
+                }
+            });
+
+            amtInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    submitAkharEntry('single');
+                }
+            });
+        }
+
+        function openAkharModal(target) {
+            activeAkharTarget = target;
+            document.getElementById('akharNumberInput').value = '';
+            document.getElementById('akharAmountInput').value = '';
+            document.getElementById('akharModalTitle').innerText =
+                target === 'client' ? '🔢 Client अखर' : `🔢 Admin अखर (${currentAdminGame})`;
+            document.getElementById('akharModalOverlay').style.display = 'flex';
+            setTimeout(() => document.getElementById('akharNumberInput').focus(), 50);
+        }
+
+        function closeAkharModal() {
+            document.getElementById('akharModalOverlay').style.display = 'none';
+        }
+
+        function submitAkharEntry(addType) {
+            const rawNum = document.getElementById('akharNumberInput').value.replace(/\D/g, '');
+            const amt = parseFloat(document.getElementById('akharAmountInput').value) || 0;
+
+            if (!rawNum) {
+                showToast('Number darj karein!', '#ef4444');
+                return;
+            }
+            if (amt <= 0) {
+                showToast('Rupye darj karein!', '#ef4444');
+                return;
+            }
+
+            const entriesToAdd = addType === 'split'
+                ? rawNum.split('').map(d => '0' + d)
+                : [normalizeNumberCode(rawNum)];
+
+            if (activeAkharTarget === 'client') {
+                entriesToAdd.forEach(num => smartAddOrMerge('client-fractions-container', num, amt, 'client'));
+                clientCalculateTotal();
+            } else {
+                saveAdminHistory();
+                entriesToAdd.forEach(num => smartAddOrMerge('admin-fractions-container', num, amt, 'admin'));
+                adminCalculateTotal(true);
+            }
+
+            closeAkharModal();
+            showToast(`अखर ${entriesToAdd.join(', ')} (₹${amt}) add ho gaya!`);
+        }
+
+        // ==================== QUICK ADD MODAL (ADMIN) ====================
+        function setupQuickInputListeners() {
+            const qi = document.getElementById('quickInput');
+            qi.addEventListener('input', function() {
+                let val = this.value;
+                let lines = val.split('\n');
+                let currentLine = lines[lines.length - 1];
+                if (!currentLine.includes('(')) {
+                    let parts = currentLine.split(',');
+                    let lastPart = parts[parts.length - 1];
+                    if (lastPart.length === 2 && !isNaN(lastPart)) {
+                        this.value = val + ',';
+                    }
+                }
+            });
+
+            qi.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    let val = this.value;
+                    let lastLine = val.split('\n').pop();
+                    if (!lastLine.includes('(')) {
+                        if (val.endsWith(',')) val = val.slice(0, -1);
+                        this.value = val + '()';
+                        this.selectionStart = this.selectionEnd = this.value.length - 1;
+                    } else {
+                        this.value = val + '\n';
+                        this.scrollTop = this.scrollHeight;
+                    }
+                }
+            });
+        }
+
+        function openQuickModal() {
+            document.getElementById('quickModalTitle').innerText = `⚡ Quick Add (${currentAdminGame})`;
+            document.getElementById('quickModalOverlay').style.display = 'flex';
+            setTimeout(() => document.getElementById('quickInput').focus(), 50);
+        }
+
+        function closeQuickModal() {
+            document.getElementById('quickModalOverlay').style.display = 'none';
+            document.getElementById('quickInput').value = '';
+        }
+
+        function processQuickAdd() {
+            const input = document.getElementById('quickInput').value;
+            const lines = input.split('\n');
+            let added = false;
+
+            saveAdminHistory();
+
+            lines.forEach(line => {
+                const match = line.match(/(.*?)\((.*?)\)/);
+                if (match) {
+                    const numbers = match[1].split(',').filter(n => n.trim() !== '');
+                    const amount = parseFloat(match[2]) || 0;
+                    numbers.forEach(num => {
+                        let n = num.trim();
+                        if (n !== '') {
+                            smartAddOrMerge('admin-fractions-container', n, amount, 'admin');
+                        }
+                    });
+                    added = true;
+                }
+            });
+
+            if (added) {
+                closeQuickModal();
+                adminCalculateTotal(true);
+            }
+        }
+
+        // ==================== FRACTION GRID CORE ====================
+        function normalizeNumberCode(val) {
+            let s = String(val).trim();
+            if (!s) return '';
+            if (s.length === 3) return s;
+            if (s.length === 1) return '0' + s;
+            return s;
+        }
+
+        function smartAddOrMerge(containerId, top, bottom, mode) {
+            const cleanTop = normalizeNumberCode(top);
+            if (!cleanTop) return;
+
+            let merged = false;
+            const container = document.getElementById(containerId);
+            container.querySelectorAll('.fraction-item').forEach(item => {
+                const topInput = item.querySelector('.top-val');
+                if (normalizeNumberCode(topInput.value) === cleanTop && topInput.value !== '') {
+                    topInput.value = cleanTop;
+                    const b = item.querySelector('.bottom-val');
+                    b.value = (parseFloat(b.value) || 0) + bottom;
+                    item.classList.add('highlight-merge');
+                    setTimeout(() => item.classList.remove('highlight-merge'), 800);
+                    merged = true;
+                }
+            });
+
+            if (!merged) {
+                const items = container.querySelectorAll('.fraction-item');
+                const lastItem = items[items.length - 1];
+                const hasEmptyTail = lastItem && !lastItem.querySelector('.top-val').value && !lastItem.querySelector('.bottom-val').value;
+                if (hasEmptyTail) lastItem.remove();
+
+                addNewFraction(containerId, cleanTop, bottom, mode);
+                addNewFraction(containerId, '', '', mode);
+            }
+        }
+
+        function addNewFraction(containerId, t = '', b = '', mode = 'client') {
+            const container = document.getElementById(containerId);
+            const div = document.createElement('div');
+            div.className = 'fraction-item';
+            div.innerHTML = `
+                <input type="text" inputmode="numeric" maxlength="3" class="fraction-input top-val" value="${t}" placeholder="00" oninput="handleTopInput(this)">
+                <div class="fraction-line"></div>
+                <input type="number" inputmode="numeric" class="fraction-input bottom-val" value="${b}" placeholder="0" oninput="${mode === 'client' ? 'clientCalculateTotal()' : 'adminCalculateTotal()'}" onkeydown="checkEnter(event, '${mode}')">
+            `;
+            container.appendChild(div);
+            if (!t) div.querySelector('.top-val').focus();
+        }
+
+        function handleTopInput(input) {
+            input.value = input.value.replace(/\D/g, '');
+            if (input.value.length >= 2) {
+                input.parentElement.querySelector('.bottom-val').focus();
+            }
+        }
+
+        function checkEnter(event, mode) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                if (mode === 'admin') saveAdminHistory();
+
+                let t = event.target.parentElement.querySelector('.top-val').value;
+                t = normalizeNumberCode(t);
+                const b = parseFloat(event.target.value) || 0;
+                const containerId = mode === 'client' ? 'client-fractions-container' : 'admin-fractions-container';
+
+                event.target.parentElement.remove();
+                smartAddOrMerge(containerId, t, b, mode);
+
+                if (mode === 'client') clientCalculateTotal();
+                else adminCalculateTotal(true);
+            }
+        }
+
+        function extractItemsFromContainer(containerId) {
+            const list = [];
+            document.getElementById(containerId).querySelectorAll('.fraction-item').forEach(item => {
+                const rawT = item.querySelector('.top-val').value;
+                const b = parseFloat(item.querySelector('.bottom-val').value) || 0;
+                if (rawT !== '') {
+                    list.push({ t: normalizeNumberCode(rawT), b });
+                }
+            });
+            return list;
+        }
+
+        function formatItemsAsCompactString(items) {
+            if (!items || items.length === 0) return '';
+            const groups = {};
+            const order = [];
+            items.forEach(({ t, b }) => {
+                if (!groups[b]) {
+                    groups[b] = [];
+                    order.push(b);
+                }
+                groups[b].push(normalizeNumberCode(t));
+            });
+            return order.map(amt => `${groups[amt].join(',')}(${amt})`).join(' | ');
+        }
+
+        // ==================== 2. CLIENT SECTION LOGIC ====================
+        function clientUpdateInfo() {
+            const clientName = document.getElementById('clientNameSelect').value || 'SELECT CLIENT';
+            const gameName = document.getElementById('clientGameSelect').value || 'FARIDABAD';
+            const dateVal = document.getElementById('clientDateInput').value;
+
+            document.getElementById('clientHeaderName').innerText = clientName;
+            document.getElementById('clientHeaderGame').innerText = gameName;
+
+            if (dateVal) {
+                const d = new Date(dateVal);
+                document.getElementById('clientDisplayDate').innerText = d.toLocaleDateString('en-GB');
+            }
+            saveClientDraft();
+        }
+
+        function clientCalculateTotal() {
+            let total = 0, ghar = 0;
+            document.getElementById('client-fractions-container').querySelectorAll('.fraction-item').forEach(item => {
+                const b = parseFloat(item.querySelector('.bottom-val').value) || 0;
+                const t = item.querySelector('.top-val').value;
+                if (t !== '') {
+                    ghar++;
+                    total += b;
+                }
+            });
+            document.getElementById('client-final-total').innerText = total;
+            document.getElementById('client-ghar-count').innerText = ghar;
+            saveClientDraft();
+        }
+
+        function clientDeleteLast() {
+            const items = document.getElementById('client-fractions-container').querySelectorAll('.fraction-item');
+            if (items.length > 1) {
+                items[items.length - 2].remove();
+            }
+            clientCalculateTotal();
+        }
+
+        function clientSortItems() {
+            const container = document.getElementById('client-fractions-container');
+            const items = Array.from(container.querySelectorAll('.fraction-item')).filter(i => i.querySelector('.top-val').value !== '');
+            items.sort((a, b) => (parseFloat(b.querySelector('.bottom-val').value) || 0) - (parseFloat(a.querySelector('.bottom-val').value) || 0));
+            container.innerHTML = '';
+            items.forEach(item => container.appendChild(item));
+            addNewFraction('client-fractions-container', '', '', 'client');
+            clientCalculateTotal();
+        }
+
+        function clientClearAll() {
+            openConfirmModal('Client Page Saaf Karein?', 'Kya aap current client numbers saaf karna chahte hain?', () => {
+                const container = document.getElementById('client-fractions-container');
+                container.innerHTML = '';
+                addNewFraction('client-fractions-container', '', '', 'client');
+                clientCalculateTotal();
+                showToast('Client page saaf ho gaya.');
+            }, 'Clear');
+        }
+
+        function saveClientDraft() {
+            const draft = {
+                date: document.getElementById('clientDateInput').value,
+                clientName: document.getElementById('clientNameSelect').value,
+                gameName: document.getElementById('clientGameSelect').value,
+                items: extractItemsFromContainer('client-fractions-container')
+            };
+            localStorage.setItem(KEYS.CLIENT_DRAFT, JSON.stringify(draft));
+        }
+
+        function loadClientDraft() {
+            const raw = localStorage.getItem(KEYS.CLIENT_DRAFT);
+            const container = document.getElementById('client-fractions-container');
+            container.innerHTML = '';
+
+            if (raw) {
+                const draft = JSON.parse(raw);
+                if (draft.date) document.getElementById('clientDateInput').value = draft.date;
+                if (draft.clientName && clientNamesList.includes(draft.clientName)) {
+                    document.getElementById('clientNameSelect').value = draft.clientName;
+                }
+                if (draft.gameName && gamesList.includes(draft.gameName)) {
+                    document.getElementById('clientGameSelect').value = draft.gameName;
+                }
+                if (Array.isArray(draft.items)) {
+                    draft.items.forEach(d => addNewFraction('client-fractions-container', d.t, d.b, 'client'));
+                }
+            }
+            addNewFraction('client-fractions-container', '', '', 'client');
+            clientUpdateInfo();
+            clientCalculateTotal();
+        }
+
+        // ==================== ROCK-SOLID NATIVE HTML5 CANVAS PNG RENDERER ====================
+        function drawRoundedPill(ctx, x, y, width, height, radius, fillStyle, strokeStyle, lineWidth = 2) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            if (fillStyle) {
+                ctx.fillStyle = fillStyle;
+                ctx.fill();
+            }
+            if (strokeStyle) {
+                ctx.lineWidth = lineWidth;
+                ctx.strokeStyle = strokeStyle;
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function downloadNotebookPng(areaId, fallbackName) {
+            const area = document.getElementById(areaId);
+            if (!area) return;
+
+            const isClient = areaId === 'clientCaptureArea';
+            const clientText = isClient
+                ? (document.getElementById('clientHeaderName')?.innerText.trim() || 'SELECT CLIENT')
+                : '';
+            const gameText = isClient
+                ? (document.getElementById('clientHeaderGame')?.innerText.trim() || 'FARIDABAD')
+                : (document.getElementById('adminHeaderName')?.innerText.trim() || 'FARIDABAD');
+            const dateText = isClient
+                ? (document.getElementById('clientDisplayDate')?.innerText.trim() || '')
+                : (document.getElementById('adminDisplayDate')?.innerText.trim() || '');
+
+            // Collect all non-empty fraction items
+            const rawItems = [];
+            area.querySelectorAll('.fraction-item').forEach(item => {
+                const topVal = (item.querySelector('.top-val')?.value || '').trim();
+                const botVal = (item.querySelector('.bottom-val')?.value || '').trim();
+                if (topVal !== '' || botVal !== '') {
+                    rawItems.push({
+                        top: topVal !== '' ? normalizeNumberCode(topVal) : '00',
+                        bot: botVal !== '' ? botVal : '0'
+                    });
+                }
+            });
+
+            const gharCount = rawItems.length;
+            const totalSum = rawItems.reduce((acc, cur) => acc + (parseFloat(cur.bot) || 0), 0);
+
+            // Layout Constants (Logical 800px width, 3x DPR -> 2400px crisp PNG)
+            const logicalWidth = 800;
+            const dpr = 3;
+            const cols = 8;
+            const gridLeft = 36;
+            const gridWidth = 752; // 36 to 788
+            const colWidth = gridWidth / cols; // 94px
+            const rowHeight = 76;
+
+            const headerTop = 22;
+            const headerBottom = 74;
+            const gridStartY = 92;
+            const numRows = Math.max(1, Math.ceil(rawItems.length / cols));
+            const gridEndY = gridStartY + numRows * rowHeight;
+
+            const footerRuleY = gridEndY + 18;
+            const footerPillY = footerRuleY + 20;
+            const footerPillH = 44;
+            const logicalHeight = footerPillY + footerPillH + 28;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = logicalWidth * dpr;
+            canvas.height = logicalHeight * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            // 1. White Page Background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, logicalWidth, logicalHeight);
+
+            // 2. Left Pink Notebook Margin Strip (x = 0..24)
+            ctx.fillStyle = '#ffebeb';
+            ctx.fillRect(0, 0, 24, logicalHeight);
+
+            // 3. Light Blue Horizontal Ruled Notebook Lines every 36px across x = 24..800
+            ctx.strokeStyle = '#d1e9ff';
+            ctx.lineWidth = 1;
+            for (let y = 36; y < logicalHeight; y += 36) {
+                ctx.beginPath();
+                ctx.moveTo(24, y);
+                ctx.lineTo(logicalWidth, y);
+                ctx.stroke();
+            }
+
+            // 4. Header Pills
+            let curX = 36;
+            const pillH = 38;
+            ctx.textBaseline = 'middle';
+
+            if (isClient && clientText) {
+                ctx.font = '900 16px Inter, Arial, sans-serif';
+                const cW = Math.max(120, ctx.measureText(clientText).width + 26);
+                drawRoundedPill(ctx, curX, headerTop, cW, pillH, 8, '#f3e8ff', '#c084fc', 2);
+                ctx.fillStyle = '#6f42c1';
+                ctx.textAlign = 'center';
+                ctx.fillText(clientText, curX + cW / 2, headerTop + pillH / 2 + 1);
+                curX += cW + 10;
+            }
+
+            ctx.font = '900 17px Inter, Arial, sans-serif';
+            const gW = Math.max(115, ctx.measureText(gameText).width + 26);
+            drawRoundedPill(ctx, curX, headerTop, gW, pillH, 8, '#fff0f6', '#f783ac', 2);
+            ctx.fillStyle = '#d63384';
+            ctx.textAlign = 'center';
+            ctx.fillText(gameText, curX + gW / 2, headerTop + pillH / 2 + 1);
+
+            if (dateText) {
+                ctx.font = '800 15px Inter, Arial, sans-serif';
+                const dW = Math.max(115, ctx.measureText(dateText).width + 24);
+                const dX = logicalWidth - 16 - dW;
+                drawRoundedPill(ctx, dX, headerTop, dW, pillH, 8, '#e7f1ff', '#0d6efd', 2);
+                ctx.fillStyle = '#0d6efd';
+                ctx.textAlign = 'center';
+                ctx.fillText(dateText, dX + dW / 2, headerTop + pillH / 2 + 1);
+            }
+
+            // Solid 3px Black Header Underline
+            ctx.fillStyle = '#111111';
+            ctx.fillRect(36, headerBottom, logicalWidth - 52, 3);
+
+            // 5. Draw Fractions in 8-Column Grid with Deterministic 6px Equal Gap Above & Below
+            ctx.font = '900 20px "Courier New", monospace';
+            ctx.textAlign = 'center';
+
+            rawItems.forEach((item, idx) => {
+                const col = idx % cols;
+                const row = Math.floor(idx / cols);
+
+                const cx = gridLeft + col * colWidth + colWidth / 2;
+                const lineY = gridStartY + row * rowHeight + 34;
+
+                // Divider Bar: 3px thick black bar, width 68px, centered at cx
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(cx - 34, lineY, 68, 3);
+
+                // Top Number: bottom sits exactly 6px ABOVE top edge of bar (lineY - 6)
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(item.top, cx, lineY - 6);
+
+                // Bottom Number: top sits exactly 6px BELOW bottom edge of bar (lineY + 3 + 6 = lineY + 9)
+                ctx.textBaseline = 'top';
+                ctx.fillText(item.bot, cx, lineY + 9);
+            });
+
+            // 6. Footer Double Black Horizontal Lines (two 2px lines 4px apart)
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(36, footerRuleY, logicalWidth - 52, 2);
+            ctx.fillRect(36, footerRuleY + 6, logicalWidth - 52, 2);
+
+            // 7. Footer GHAR & TOTAL Pills
+            ctx.textBaseline = 'middle';
+
+            const gharLabel = `GHAR: ${gharCount}`;
+            ctx.font = '800 18px Inter, Arial, sans-serif';
+            const gharW = Math.max(130, ctx.measureText(gharLabel).width + 32);
+            drawRoundedPill(ctx, 36, footerPillY, gharW, footerPillH, 10, '#198754', null, 0);
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.fillText(gharLabel, 36 + gharW / 2, footerPillY + footerPillH / 2 + 1);
+
+            const totalLabel = `TOTAL: ₹${totalSum}`;
+            ctx.font = '900 20px Inter, Arial, sans-serif';
+            const totalW = Math.max(165, ctx.measureText(totalLabel).width + 36);
+            const totalX = logicalWidth - 16 - totalW;
+            drawRoundedPill(ctx, totalX, footerPillY, totalW, footerPillH, 10, '#dc3545', null, 0);
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.fillText(totalLabel, totalX + totalW / 2, footerPillY + footerPillH / 2 + 1);
+
+            // 8. Export Crisp PNG
+            const link = document.createElement('a');
+            link.download = fallbackName || 'VIP_NOTEBOOK.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function clientDownloadAndSaveQueue() {
+            const items = extractItemsFromContainer('client-fractions-container');
+            const clientName = document.getElementById('clientNameSelect').value || 'CLIENT';
+            const gameName = document.getElementById('clientGameSelect').value || 'FARIDABAD';
+            const dateVal = document.getElementById('clientDateInput').value || '';
+
+            if (items.length > 0) {
+                const totalAmt = items.reduce((acc, cur) => acc + cur.b, 0);
+                const compactText = formatItemsAsCompactString(items);
+                const queue = JSON.parse(localStorage.getItem(KEYS.CLIENT_QUEUE) || '[]');
+
+                queue.push({
+                    id: Date.now() + Math.random(),
+                    clientName,
+                    gameName,
+                    date: dateVal,
+                    items,
+                    compactText,
+                    totalAmt,
+                    sentToAdmin: false,
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                });
+
+                localStorage.setItem(KEYS.CLIENT_QUEUE, JSON.stringify(queue));
+                updatePendingQueueBadge();
+                showToast(`✅ PNG Download & "${clientName}" (${gameName}) चार्ट में भेजे list mein save!`);
+            }
+
+            downloadNotebookPng('clientCaptureArea', `${clientName}_${gameName}.png`);
+        }
+
+        // ==================== 2B. चार्ट में भेजे QUEUE LOGIC ====================
+        function updatePendingQueueBadge() {
+            const queue = JSON.parse(localStorage.getItem(KEYS.CLIENT_QUEUE) || '[]');
+            const pendingCount = queue.filter(q => !q.sentToAdmin).length;
+            const badge = document.getElementById('pendingQueueBadge');
+            if (badge) badge.innerText = pendingCount;
+        }
+
+        function sendSingleEntryToAdmin(id) {
+            const queue = JSON.parse(localStorage.getItem(KEYS.CLIENT_QUEUE) || '[]');
+            const entry = queue.find(q => q.id === id);
+            if (!entry) return;
+
+            if (entry.sentToAdmin) {
+                showToast('Ye pehle hi चार्ट में भेज दिया गया hai!', '#f59e0b');
+                return;
+            }
+
+            mergeItemsIntoAdminGame(entry.gameName, entry.items);
+            entry.sentToAdmin = true;
+            localStorage.setItem(KEYS.CLIENT_QUEUE, JSON.stringify(queue));
+            updatePendingQueueBadge();
+            renderSendChartBoxes();
+            showToast(`✅ ${entry.clientName} (${entry.gameName}) चार्ट में भेज दिया गया!`);
+        }
+
+        function clearAllClientQueue() {
+            openConfirmModal('चार्ट में भेजे List Clear Karein?', 'Kya aap sabhi saved client slips yahan se hatana chahte hain?', () => {
+                localStorage.setItem(KEYS.CLIENT_QUEUE, '[]');
+                updatePendingQueueBadge();
+                renderSendChartBoxes();
+                showToast('List clear kar di gayi.');
+            }, 'Clear All');
+        }
+
+        function renderSendChartBoxes() {
+            const container = document.getElementById('sendChartGameBoxes');
+            const queue = JSON.parse(localStorage.getItem(KEYS.CLIENT_QUEUE) || '[]');
+            container.innerHTML = '';
+
+            const allBoxGames = [...gamesList];
+            queue.forEach(q => {
+                if (!allBoxGames.includes(q.gameName)) allBoxGames.push(q.gameName);
+            });
+
+            allBoxGames.forEach(gameName => {
+                const entries = queue.filter(q => q.gameName === gameName);
+                const gameTotal = entries.reduce((sum, e) => sum + e.totalAmt, 0);
+
+                const box = document.createElement('div');
+                box.className = 'bg-slate-900 border-2 border-slate-700 rounded-2xl p-4 shadow-xl flex flex-col';
+
+                let listHtml = '';
+                if (entries.length === 0) {
+                    listHtml = `<div class="text-center text-slate-500 text-xs py-6 font-bold">Koi client slip nahi hai</div>`;
+                } else {
+                    listHtml = entries.map(e => `
+                        <div class="bg-slate-950 border ${e.sentToAdmin ? 'border-emerald-800/70' : 'border-amber-600/60'} rounded-xl p-3 flex flex-col gap-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="bg-purple-700 text-white text-xs font-black px-2.5 py-0.5 rounded">${e.clientName}</span>
+                                    <span class="text-[11px] font-bold text-slate-400">${e.time}</span>
+                                </div>
+                                <span class="text-sm font-black text-emerald-400">₹${e.totalAmt}</span>
+                            </div>
+
+                            <div class="font-mono text-sm font-bold text-amber-200 break-all bg-slate-900 px-2.5 py-1.5 rounded-lg">
+                                ${e.compactText}
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                ${e.sentToAdmin
+                                    ? `<button type="button" disabled class="w-full cursor-not-allowed bg-emerald-950 text-emerald-300 border border-emerald-600 text-xs font-black py-2 rounded-lg">
+                                         ✔ चार्ट में भेज दिया गया
+                                       </button>`
+                                    : `<span class="text-xs font-black text-amber-400 bg-amber-950/70 border border-amber-600/50 px-2.5 py-1.5 rounded-lg">
+                                         ⏳ Pending
+                                       </span>
+                                       <button type="button" onclick="sendSingleEntryToAdmin(${e.id})" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-3.5 py-2 rounded-lg shadow">
+                                         📤 चार्ट में भेजे
+                                       </button>`
+                                }
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                box.innerHTML = `
+                    <div class="flex items-center justify-between border-b-2 border-slate-700 pb-2.5 mb-3">
+                        <span class="text-lg font-black text-pink-400">${gameName}</span>
+                        <span class="text-xs font-black bg-slate-800 text-amber-300 px-2.5 py-1 rounded-lg">${entries.length} Slips • ₹${gameTotal}</span>
+                    </div>
+                    <div class="space-y-2.5">${listHtml}</div>
+                `;
+                container.appendChild(box);
+            });
+        }
+
+        // ==================== 3. ADMIN SECTION LOGIC ====================
+        function getAdminChartsStorage() {
+            return JSON.parse(localStorage.getItem(KEYS.ADMIN_CHARTS) || '{}');
+        }
+
+        function saveAdminChartsStorage(chartsObj) {
+            localStorage.setItem(KEYS.ADMIN_CHARTS, JSON.stringify(chartsObj));
+        }
+
+        function mergeItemsIntoAdminGame(gameName, incomingItems) {
+            const charts = getAdminChartsStorage();
+            const existing = charts[gameName] || [];
+            const map = {};
+
+            existing.forEach(it => {
+                const k = normalizeNumberCode(it.t);
+                if (k) map[k] = (map[k] || 0) + (parseFloat(it.b) || 0);
+            });
+
+            incomingItems.forEach(it => {
+                const k = normalizeNumberCode(it.t);
+                if (k) map[k] = (map[k] || 0) + (parseFloat(it.b) || 0);
+            });
+
+            charts[gameName] = Object.keys(map).map(k => ({ t: k, b: map[k] }));
+            saveAdminChartsStorage(charts);
+
+            if (currentAdminGame === gameName) {
+                loadAdminGameData(gameName);
+            }
+        }
+
+        function switchAdminGame(gameName) {
+            currentAdminGame = gameName;
+            const adminSel = document.getElementById('adminGameSelect');
+            if (adminSel && gamesList.includes(gameName)) {
+                adminSel.value = gameName;
+            }
+            renderAdminGameTabs();
+            document.getElementById('adminHeaderName').innerText = gameName;
+            loadAdminGameData(gameName);
+        }
+
+        function loadAdminGameData(gameName) {
+            const charts = getAdminChartsStorage();
+            const items = charts[gameName] || [];
+            const container = document.getElementById('admin-fractions-container');
+            container.innerHTML = '';
+
+            items.forEach(d => addNewFraction('admin-fractions-container', d.t, d.b, 'admin'));
+            addNewFraction('admin-fractions-container', '', '', 'admin');
+
+            adminUpdateInfo();
+            adminCalculateTotal(false);
+            if (!adminHistory[gameName]) adminHistory[gameName] = [];
+            saveAdminHistory();
+        }
+
+        function adminUpdateInfo() {
+            document.getElementById('adminHeaderName').innerText = currentAdminGame;
+            const dateVal = document.getElementById('adminDateInput').value;
+            if (dateVal) {
+                const d = new Date(dateVal);
+                document.getElementById('adminDisplayDate').innerText = d.toLocaleDateString('en-GB');
+            }
+        }
+
+        function adminCalculateTotal(persist = true) {
+            let total = 0, ghar = 0;
+            const items = [];
+            document.getElementById('admin-fractions-container').querySelectorAll('.fraction-item').forEach(item => {
+                const b = parseFloat(item.querySelector('.bottom-val').value) || 0;
+                const t = item.querySelector('.top-val').value;
+                if (t !== '') {
+                    ghar++;
+                    total += b;
+                    items.push({ t: normalizeNumberCode(t), b });
+                }
+            });
+
+            document.getElementById('admin-final-total').innerText = total;
+            document.getElementById('admin-ghar-count').innerText = ghar;
+
+            if (persist) {
+                const charts = getAdminChartsStorage();
+                charts[currentAdminGame] = items;
+                saveAdminChartsStorage(charts);
+            }
+        }
+
+        function saveAdminHistory() {
+            if (!adminHistory[currentAdminGame]) adminHistory[currentAdminGame] = [];
+            const snap = JSON.stringify(extractItemsFromContainer('admin-fractions-container'));
+            const stack = adminHistory[currentAdminGame];
+            if (stack[stack.length - 1] !== snap) {
+                stack.push(snap);
+                if (stack.length > 30) stack.shift();
+            }
+        }
+
+        function adminUndo() {
+            const stack = adminHistory[currentAdminGame] || [];
+            if (stack.length > 1) {
+                stack.pop();
+                const prev = JSON.parse(stack[stack.length - 1]);
+                const container = document.getElementById('admin-fractions-container');
+                container.innerHTML = '';
+                prev.forEach(d => addNewFraction('admin-fractions-container', d.t, d.b, 'admin'));
+                addNewFraction('admin-fractions-container', '', '', 'admin');
+                adminCalculateTotal(true);
+            }
+        }
+
+        function adminSubtractAndClean() {
+            saveAdminHistory();
+            const sub = parseFloat(document.getElementById('adminSubAmount').value) || 0;
+            if (sub <= 0) return;
+            document.getElementById('admin-fractions-container').querySelectorAll('.fraction-item').forEach(item => {
+                const b = item.querySelector('.bottom-val');
+                let cur = parseFloat(b.value) || 0;
+                if (cur > 0) {
+                    if (cur <= sub) item.remove();
+                    else b.value = cur - sub;
+                }
+            });
+            adminCalculateTotal(true);
+        }
+
+        function adminSearchNumber() {
+            const searchVal = normalizeNumberCode(document.getElementById('adminSearchBox').value);
+            document.getElementById('admin-fractions-container').querySelectorAll('.fraction-item').forEach(item => {
+                const topVal = normalizeNumberCode(item.querySelector('.top-val').value);
+                item.style.backgroundColor = (searchVal !== '' && topVal === searchVal) ? '#fef08a' : 'transparent';
+            });
+        }
+
+        function adminDeleteLast() {
+            saveAdminHistory();
+            const items = document.getElementById('admin-fractions-container').querySelectorAll('.fraction-item');
+            if (items.length > 1) {
+                items[items.length - 2].remove();
+            }
+            adminCalculateTotal(true);
+        }
+
+        function adminSortItems() {
+            saveAdminHistory();
+            const container = document.getElementById('admin-fractions-container');
+            const items = Array.from(container.querySelectorAll('.fraction-item')).filter(i => i.querySelector('.top-val').value !== '');
+            items.sort((a, b) => (parseFloat(b.querySelector('.bottom-val').value) || 0) - (parseFloat(a.querySelector('.bottom-val').value) || 0));
+            container.innerHTML = '';
+            items.forEach(item => container.appendChild(item));
+            addNewFraction('admin-fractions-container', '', '', 'admin');
+            adminCalculateTotal(true);
+        }
+
+        function adminClearGamePage() {
+            openConfirmModal(`${currentAdminGame} Page Saaf Karein?`, `Kya aap ${currentAdminGame} ke sabhi numbers hatana chahte hain?`, () => {
+                saveAdminHistory();
+                const container = document.getElementById('admin-fractions-container');
+                container.innerHTML = '';
+                addNewFraction('admin-fractions-container', '', '', 'admin');
+                adminCalculateTotal(true);
+                showToast(`${currentAdminGame} page saaf ho gaya.`);
+            }, 'Clear');
+        }
+
+        function adminDownloadPage() {
+            downloadNotebookPng('adminCaptureArea', `${currentAdminGame}.png`);
+        }
+
+        // ==================== 4. HISAAB SECTION LOGIC ====================
+        function formatSignedCurrency(val) {
+            const rounded = Math.round(val * 100) / 100;
+            if (rounded > 0) return `+ ₹${rounded}`;
+            if (rounded < 0) return `- ₹${Math.abs(rounded)}`;
+            return `₹0`;
+        }
+
+        function confirmClearAllSystemData() {
+            openConfirmModal(
+                '⚠️ Clear All Data',
+                'क्या आप सब डाटा डिलीट करना चाहते हो ।।',
+                () => {
+                    localStorage.removeItem(KEYS.CLIENT_DRAFT);
+                    localStorage.setItem(KEYS.CLIENT_QUEUE, '[]');
+                    localStorage.setItem(KEYS.ADMIN_CHARTS, '{}');
+                    localStorage.setItem(KEYS.HISAB_RESULTS, '{}');
+
+                    adminHistory = {};
+
+                    const clientContainer = document.getElementById('client-fractions-container');
+                    clientContainer.innerHTML = '';
+                    addNewFraction('client-fractions-container', '', '', 'client');
+                    clientCalculateTotal();
+                    updatePendingQueueBadge();
+
+                    loadAdminGameData(currentAdminGame);
+                    renderHisab();
+
+                    showToast('🗑 Client, Admin aur Hisaab ka sab data clear ho gaya!');
+                },
+                'Clear'
+            );
+        }
+
+        function getHisabResultsStorage() {
+            return JSON.parse(localStorage.getItem(KEYS.HISAB_RESULTS) || '{}');
+        }
+
+        function saveHisabResultSelection(gameName, val) {
+            const res = getHisabResultsStorage();
+            res[gameName] = val;
+            localStorage.setItem(KEYS.HISAB_RESULTS, JSON.stringify(res));
+            renderHisab();
+        }
+
+        function resetHisabResults() {
+            localStorage.setItem(KEYS.HISAB_RESULTS, '{}');
+            renderHisab();
+            showToast('Sabhi result numbers reset ho gaye.');
+        }
+
+        function buildNumberOptionsHtml(selectedVal, gameItems) {
+            let html = `<option value="">-- Result --</option>`;
+            const akhars = [...new Set(gameItems.map(i => normalizeNumberCode(i.t)).filter(t => t.length === 3))];
+            akhars.forEach(ak => {
+                const sel = selectedVal === ak ? 'selected' : '';
+                html += `<option value="${ak}" ${sel}>${ak} (अखर)</option>`;
+            });
+
+            for (let i = 1; i <= 100; i++) {
+                const label = i < 100 ? String(i).padStart(2, '0') : '100 (00)';
+                const valueCode = i < 100 ? String(i).padStart(2, '0') : '00';
+                const sel = selectedVal === valueCode ? 'selected' : '';
+                html += `<option value="${valueCode}" ${sel}>${label}</option>`;
+            }
+            return html;
+        }
+
+        function findClientsForResultNumber(gameName, resultNo) {
+            const queue = JSON.parse(localStorage.getItem(KEYS.CLIENT_QUEUE) || '[]');
+            const clientTotals = {};
+            let tracedSum = 0;
+
+            queue.forEach(entry => {
+                if (entry.gameName === gameName && entry.sentToAdmin) {
+                    entry.items.forEach(it => {
+                        if (normalizeNumberCode(it.t) === resultNo) {
+                            const amt = parseFloat(it.b) || 0;
+                            clientTotals[entry.clientName] = (clientTotals[entry.clientName] || 0) + amt;
+                            tracedSum += amt;
+                        }
+                    });
+                }
+            });
+
+            return { clientTotals, tracedSum };
+        }
+
+        function computeHisabSummary() {
+            const charts = getAdminChartsStorage();
+            const savedResults = getHisabResultsStorage();
+
+            let grossTotal = 0;
+            let total90xPayout = 0;
+            const gameRows = [];
+
+            gamesList.forEach(game => {
+                const items = charts[game] || [];
+                const gharCount = items.length;
+                const gameSale = items.reduce((s, i) => s + (parseFloat(i.b) || 0), 0);
+                const selectedNo = savedResults[game] || '';
+
+                let gharAmt = 0;
+                if (selectedNo !== '') {
+                    items.forEach(it => {
+                        if (normalizeNumberCode(it.t) === selectedNo) {
+                            gharAmt += (parseFloat(it.b) || 0);
+                        }
+                    });
+                }
+
+                const payout90x = gharAmt * 90;
+                grossTotal += gameSale;
+                total90xPayout += payout90x;
+
+                gameRows.push({
+                    game,
+                    items,
+                    gharCount,
+                    gameSale,
+                    selectedNo,
+                    gharAmt,
+                    payout90x
+                });
+            });
+
+            // Sign Convention: Total Rupye in (-), 10% Commission in (+), 90x Winning in (+)
+            const commission10Pct = Math.round((grossTotal * 0.10) * 100) / 100;
+            const aajKaTotal = Math.round((-grossTotal + commission10Pct + total90xPayout) * 100) / 100;
+
+            return {
+                gameRows,
+                grossTotal,
+                commission10Pct,
+                total90xPayout,
+                aajKaTotal
+            };
+        }
+
+        function renderHisab() {
+            const dateVal = document.getElementById('hisabDateInput').value;
+            if (dateVal) {
+                const d = new Date(dateVal);
+                const formattedDate = d.toLocaleDateString('en-GB');
+                document.getElementById('hisabDisplayDate').innerText = `DATE: ${formattedDate}`;
+                document.getElementById('printHisabDate').innerText = formattedDate;
+            }
+
+            const { gameRows, grossTotal, commission10Pct, total90xPayout, aajKaTotal } = computeHisabSummary();
+
+            const tbody = document.getElementById('hisabTableBody');
+            const winnerBox = document.getElementById('hisabWinnerDetailsBox');
+            const winnerList = document.getElementById('hisabWinnerList');
+
+            tbody.innerHTML = '';
+            winnerList.innerHTML = '';
+            let hasAnyWinnerInfo = false;
+
+            gameRows.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="p-2.5 font-black text-pink-700">${row.game}</td>
+                    <td class="p-2.5 text-center font-bold text-slate-600">${row.gharCount}</td>
+                    <td class="p-2.5 text-right font-extrabold text-red-600">${row.gameSale > 0 ? `- ₹${row.gameSale}` : '₹0'}</td>
+                    <td class="p-2.5 text-center">
+                        <select onchange="saveHisabResultSelection('${row.game}', this.value)" class="px-2 py-1.5 rounded-lg border-2 border-blue-500 bg-blue-50 text-blue-900 font-black text-xs sm:text-sm outline-none">
+                            ${buildNumberOptionsHtml(row.selectedNo, row.items)}
+                        </select>
+                    </td>
+                    <td class="p-2.5 text-right font-bold text-slate-700">${row.selectedNo ? `₹${row.gharAmt}` : '-'}</td>
+                    <td class="p-2.5 text-right font-extrabold text-emerald-600">${row.payout90x > 0 ? `+ ₹${row.payout90x}` : '₹0'}</td>
+                `;
+                tbody.appendChild(tr);
+
+                if (row.selectedNo !== '') {
+                    hasAnyWinnerInfo = true;
+                    const { clientTotals, tracedSum } = findClientsForResultNumber(row.game, row.selectedNo);
+                    const directAdminAmt = Math.max(0, row.gharAmt - tracedSum);
+                    const clientKeys = Object.keys(clientTotals);
+
+                    const detailParts = [];
+                    clientKeys.forEach(cName => {
+                        detailParts.push(`<span class="bg-purple-100 text-purple-900 px-2 py-0.5 rounded font-black">${cName}: ₹${clientTotals[cName]}</span>`);
+                    });
+                    if (directAdminAmt > 0) {
+                        detailParts.push(`<span class="bg-slate-200 text-slate-800 px-2 py-0.5 rounded font-black">Direct Entry: ₹${directAdminAmt}</span>`);
+                    }
+                    if (detailParts.length === 0) {
+                        detailParts.push(`<span class="text-slate-500">Kisi ka ghar nahi laga (₹0)</span>`);
+                    }
+
+                    const infoLine = document.createElement('div');
+                    infoLine.className = 'flex flex-wrap items-center gap-2 bg-white border border-amber-300 px-3 py-2 rounded-lg';
+                    infoLine.innerHTML = `
+                        <span class="font-black text-pink-700">${row.game} [No. ${row.selectedNo}]:</span>
+                        <span class="font-black text-emerald-700">Total Ghar = ₹${row.gharAmt}</span>
+                        <span class="text-slate-400">|</span>
+                        ${detailParts.join(' ')}
+                    `;
+                    winnerList.appendChild(infoLine);
+                }
+            });
+
+            if (hasAnyWinnerInfo) {
+                winnerBox.classList.remove('hidden');
+            } else {
+                winnerBox.classList.add('hidden');
+            }
+
+            document.getElementById('hisabGrossTotal').innerText = grossTotal > 0 ? `- ₹${grossTotal}` : '₹0';
+            document.getElementById('hisabCommission').innerText = commission10Pct > 0 ? `+ ₹${commission10Pct}` : '₹0';
+            document.getElementById('hisabTotalPass').innerText = total90xPayout > 0 ? `+ ₹${total90xPayout}` : '₹0';
+            document.getElementById('hisabFinalTotal').innerText = formatSignedCurrency(aajKaTotal);
+        }
+
+        // ==================== कल का हिसाब MODAL & HISAAB PNG EXPORT ====================
+        function openKalHisabModal() {
+            renderHisab();
+            document.getElementById('kalHisabAmountInput').value = '';
+            selectKalHisabType('lena');
+            document.getElementById('kalHisabModalOverlay').style.display = 'flex';
+            setTimeout(() => document.getElementById('kalHisabAmountInput').focus(), 50);
+        }
+
+        function closeKalHisabModal() {
+            document.getElementById('kalHisabModalOverlay').style.display = 'none';
+        }
+
+        function selectKalHisabType(type) {
+            selectedKalType = type;
+            const btnLena = document.getElementById('btnKalLena');
+            const btnDena = document.getElementById('btnKalDena');
+
+            if (type === 'lena') {
+                btnLena.className = 'py-3 rounded-xl font-black text-base border-2 border-emerald-600 bg-emerald-600 text-white shadow transition';
+                btnDena.className = 'py-3 rounded-xl font-black text-base border-2 border-slate-300 bg-slate-100 text-slate-800 transition';
+            } else {
+                btnDena.className = 'py-3 rounded-xl font-black text-base border-2 border-red-600 bg-red-600 text-white shadow transition';
+                btnLena.className = 'py-3 rounded-xl font-black text-base border-2 border-slate-300 bg-slate-100 text-slate-800 transition';
+            }
+        }
+
+        function confirmAndDownloadHisabPng() {
+            const rawKalAmt = Math.abs(parseFloat(document.getElementById('kalHisabAmountInput').value) || 0);
+            const kalSignedAmt = selectedKalType === 'lena' ? rawKalAmt : -rawKalAmt;
+
+            closeKalHisabModal();
+
+            const { gameRows, grossTotal, commission10Pct, total90xPayout, aajKaTotal } = computeHisabSummary();
+            const grandFinalTotal = Math.round((aajKaTotal + kalSignedAmt) * 100) / 100;
+
+            const printGamesList = document.getElementById('printHisabGamesList');
+            printGamesList.innerHTML = '';
+
+            gameRows.forEach(row => {
+                const printRow = document.createElement('div');
+                printRow.style.display = 'flex';
+                printRow.style.justifyContent = 'space-between';
+                printRow.style.color = row.gameSale > 0 ? '#dc2626' : '#111111';
+                printRow.innerHTML = `<span style="color:#111111;">${row.game}</span><span>${row.gameSale > 0 ? `- ₹${row.gameSale}` : '₹0'}</span>`;
+                printGamesList.appendChild(printRow);
+            });
+
+            document.getElementById('printHisabGross').innerText = grossTotal > 0 ? `- ₹${grossTotal}` : '₹0';
+            document.getElementById('printHisab10Pct').innerText = commission10Pct > 0 ? `+ ₹${commission10Pct}` : '₹0';
+            document.getElementById('printHisab90x').innerText = total90xPayout > 0 ? `+ ₹${total90xPayout}` : '₹0';
+            document.getElementById('printHisabAajNet').innerText = formatSignedCurrency(aajKaTotal);
+
+            const kalRowEl = document.getElementById('printHisabKalRow');
+            const kalLabelEl = document.getElementById('printHisabKalLabel');
+            const kalValEl = document.getElementById('printHisabKalVal');
+
+            if (selectedKalType === 'lena') {
+                kalRowEl.style.color = '#059669';
+                kalLabelEl.innerText = 'कल का हिसाब (लेना है):';
+                kalValEl.innerText = rawKalAmt > 0 ? `+ ₹${rawKalAmt}` : '+ ₹0';
+            } else {
+                kalRowEl.style.color = '#dc2626';
+                kalLabelEl.innerText = 'कल का हिसाब (देना है):';
+                kalValEl.innerText = rawKalAmt > 0 ? `- ₹${rawKalAmt}` : '- ₹0';
+            }
+
+            const grandEl = document.getElementById('printHisabGrandFinal');
+            grandEl.innerText = formatSignedCurrency(grandFinalTotal);
+            grandEl.style.color = grandFinalTotal >= 0 ? '#065f46' : '#dc2626';
+
+            const slip = document.getElementById('hisabPrintOnlySlip');
+            html2canvas(slip, { scale: 3 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `HISAAB_${document.getElementById('hisabDateInput').value || 'SHEET'}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('Hisab PNG download ho gayi!');
+            });
+        }
+    </script>
+</body>
+</html>
